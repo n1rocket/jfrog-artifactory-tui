@@ -1,0 +1,18 @@
+#!/usr/bin/env bash
+
+# Uso:
+#   cp scripts/dev-env.sh.example scripts/dev-env.sh
+#   source scripts/dev-env.sh
+#
+# NOTA: No subas scripts/dev-env.sh al repo (contiene secretos).
+
+set -euo pipefail
+
+export USERNAME_ARTIFACTORY="write-maven"
+export TOKEN_ARTIFACTORY="<TU_TOKEN>"
+
+# Para poder ejecutar `jfrog-artifacts-tui` desde cualquier carpeta (si lo has
+# compilado en el root del repo con `go build -o jfrog-artifacts-tui ...`).
+REPO_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+export PATH="${REPO_DIR}:${PATH}"
+

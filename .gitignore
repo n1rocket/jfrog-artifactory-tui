@@ -1,0 +1,26 @@
+__pycache__/
+*.py[cod]
+
+.DS_Store
+
+# Logs (la TUI puede escribir a un fichero con --log-file)
+*.log
+
+# Credenciales locales (no commitear)
+.env
+.env.*
+scripts/dev-env.sh
+
+# Entornos virtuales
+.venv/
+venv/
+
+# IDEs
+.idea/
+.vscode/
+
+# Go build outputs
+/jfrog-artifacts-tui
+*.exe
+*.test
+*.out
