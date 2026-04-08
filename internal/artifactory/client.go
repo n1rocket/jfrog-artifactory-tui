@@ -301,6 +301,49 @@ func (c *Client) ListFoldersMeta(ctx context.Context, repo, basePath string, lim
 	return out, nil
 }
 
+func (c *Client) FindFolder(ctx context.Context, repo, basePath, name string) (FolderEntry, bool, error) {
+	repo = strings.TrimSpace(repo)
+	basePath = strings.Trim(strings.TrimSpace(basePath), "/")
+	name = strings.TrimSpace(name)
+	if repo == "" {
+		return FolderEntry{}, false, fmt.Errorf("repo vacio")
+	}
+	if name == "" {
+		return FolderEntry{}, false, fmt.Errorf("nombre vacio")
+	}
+
+	aqlPath := basePath
+	if aqlPath == "" {
+		aqlPath = "."
+	}
+
+	criteria := map[string]any{
+		"repo": map[string]any{"$eq": repo},
+		"path": map[string]any{"$eq": aqlPath},
+		"type": "folder",
+		"name": map[string]any{"$eq": name},
+	}
+
+	query := fmt.Sprintf(
+		`items.find(%s).include("repo","path","name","created","modified").limit(1)`,
+		mustJSON(criteria),
+	)
+	results, err := c.searchAQL(ctx, query)
+	if err != nil {
+		return FolderEntry{}, false, err
+	}
+	if len(results) == 0 {
+		return FolderEntry{}, false, nil
+	}
+
+	item := results[0]
+	return FolderEntry{
+		Name:     item.Name,
+		Created:  item.Created,
+		Modified: item.Modified,
+	}, true, nil
+}
+
 func (c *Client) SearchArtifacts(ctx context.Context, repo, pathFilter string, limit int) ([]ArtifactSearchResult, error) {
 	andCriteria := []any{
 		map[string]any{"repo": map[string]any{"$eq": repo}},

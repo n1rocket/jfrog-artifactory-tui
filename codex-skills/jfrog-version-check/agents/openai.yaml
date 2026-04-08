@@ -1,0 +1,4 @@
+interface:
+  display_name: "JFrog Version Check"
+  short_description: "Comprobar versiones JFrog"
+  default_prompt: "Usa $jfrog-version-check para comprobar versiones publicadas en repositorios JFrog usando el CLI local."

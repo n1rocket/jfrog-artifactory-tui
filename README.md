@@ -45,6 +45,141 @@ jfrog-artifacts-tui --base-url "https://<your-org>.jfrog.io/artifactory"
 - `--log-file`: log file path (required with `--debug`)
 - `--debug`: enables debug logs (requires `--log-file`)
 
+## CLI Subcommands
+
+The binary still launches the TUI by default, but it now also exposes non-interactive commands:
+
+```bash
+# Check one or more versions
+./jfrog-artifacts-tui --base-url "https://<your-org>.jfrog.io/artifactory" \
+  check-version \
+  --repo maven-dev-fphi \
+  --base-path org/example/sdk \
+  --component my-widget \
+  1.2.3 1.2.4
+
+# Delete one or more versions and verify they are gone
+./jfrog-artifacts-tui --base-url "https://<your-org>.jfrog.io/artifactory" \
+  delete-version \
+  --allow-delete \
+  --repo maven-dev-fphi \
+  --base-path org/example/sdk \
+  --component my-widget \
+  --yes \
+  1.2.3
+```
+
+Notes:
+
+- `check-version` prints one line per version with `status="exists"` or `status="missing"`.
+- `delete-version` prints `status="deleted"` when the delete finishes and the version is no longer present.
+- `delete-version` requires both `--allow-delete` and `--yes`.
+- Exit codes are automation-friendly:
+  - `0`: everything succeeded
+- `1`: at least one version is missing or a delete did not complete
+- `2`: usage or configuration error
+- `3`: Artifactory query error
+
+## JFrog Workflow
+
+Recommended wrapper for exact version checks:
+
+```bash
+./scripts/check_jfrog_version.sh \
+  --base-path org/example/sdk \
+  --component my-widget \
+  1.2.3
+```
+
+SPM example:
+
+```bash
+./scripts/check_jfrog_version.sh \
+  --repo spm-dev-fphi \
+  --repo spm-pro-fphi \
+  --base-path WIDGET \
+  --component MyWidget \
+  1.2.3
+```
+
+Notes:
+
+- If you do not pass `--repo`, the script checks `maven-dev-fphi`, `maven-snapshot-fphi`, and `maven-pro-fphi`.
+- Pass the base URL with `--base-url` or through `JFROG_BASE_URL` / `JFROG_ARTIFACTORY_BASE_URL`.
+- You can also pass `--organization <org>` or export `JFROG_ORGANIZATION=<org>` to derive `https://<org>.jfrog.io/artifactory`.
+- For Maven, `--base-path` is the group converted to a path.
+- For SPM, `--base-path` is usually `WIDGET`.
+- The script exits with `0` if the version exists in at least one queried repository.
+
+## Configure Organization
+
+There are three ways to provide the organization:
+
+1. By flag:
+
+```bash
+./scripts/check_jfrog_version.sh \
+  --organization my-company \
+  --base-path org/example/sdk \
+  --component my-widget \
+  1.2.3
+```
+
+2. By environment variable:
+
+```bash
+export JFROG_ORGANIZATION="my-company"
+./scripts/check_jfrog_version.sh \
+  --base-path org/example/sdk \
+  --component my-widget \
+  1.2.3
+```
+
+3. By full base URL:
+
+```bash
+export JFROG_BASE_URL="https://my-company.jfrog.io/artifactory"
+./scripts/check_jfrog_version.sh \
+  --base-path org/example/sdk \
+  --component my-widget \
+  1.2.3
+```
+
+Priority:
+
+- `--base-url`
+- `JFROG_BASE_URL` or `JFROG_ARTIFACTORY_BASE_URL`
+- `--organization`
+- `JFROG_ORGANIZATION`
+
+## Codex Skill
+
+The repo includes a CLI-only Codex skill at:
+
+```text
+codex-skills/jfrog-version-check
+```
+
+Install it with:
+
+```bash
+./scripts/install_codex_skill.sh
+```
+
+This copies the skill to:
+
+```text
+${CODEX_HOME:-$HOME/.codex}/skills/jfrog-version-check
+```
+
+The skill uses CLI only, not the TUI, and delegates to:
+
+```bash
+./scripts/check_jfrog_version.sh
+```
+
+The installed `jfrog-version-check` skill can define a default organization. You can override it with `JFROG_ORGANIZATION` or `--organization`.
+
 ## TUI Controls
 
 Home screen:
@@ -127,7 +262,22 @@ If a repository name looks like `dev` or `pro`, an extra `confirmar` step is req
 ## Optional Helper Script
 
 ```bash
-./jfrog-remove-version.sh --base-url "https://<your-org>.jfrog.io/artifactory"
+./jfrog-remove-version.sh \
+  --base-url "https://<your-org>.jfrog.io/artifactory" \
+  --repo maven-dev-fphi \
+  --base-path org/example/sdk \
+  --component my-widget \
+  --yes \
+  1.2.3
+```
+
+Check helper:
+
+```bash
+./scripts/check_jfrog_version.sh \
+  --base-path org/example/sdk \
+  --component my-widget \
+  1.2.3
 ```
 
 ## Roadmap
